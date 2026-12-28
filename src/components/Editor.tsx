@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS, CATEGORY_ORDER, OBJECT_LIST, objectSpan, type ObjectCategory } from '../data/objects';
-import { letterOf } from '../engine/board';
+import { inferSexFromClue, letterOf } from '../engine/board';
 import { computeObjectLayout } from '../engine/layout';
 import type { Puzzle } from '../types';
 
@@ -215,7 +215,17 @@ export function Editor({
   };
 
   const updateSuspect = (i: number, patch: Partial<SuspectDraft>) => {
-    setSuspects((ss) => ss.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
+    setSuspects((ss) =>
+      ss.map((s, idx) => {
+        if (idx !== i) return s;
+        const next = { ...s, ...patch };
+        if (patch.clue !== undefined) {
+          const inferred = inferSexFromClue(patch.clue);
+          if (inferred) next.sex = inferred;
+        }
+        return next;
+      }),
+    );
   };
 
   const randomizeSolution = () => {

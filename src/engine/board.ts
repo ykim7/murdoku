@@ -133,3 +133,9 @@ export function idFromLetter(ch: string): number | null {
   if (c >= 'A' && c <= 'F') return c.charCodeAt(0) - 65;
   return null;
 }
+
+export function inferSexFromClue(text: string): 'M' | 'F' | null {
+  if (/\bshe\b/i.test(text)) return 'F';
+  if (/\bhe\b/i.test(text)) return 'M';
+  return null;
+}

@@ -147,6 +147,10 @@ body {
   cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.08);
   transition: filter 0.08s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
 }
 
 .cell:hover {
@@ -169,19 +173,24 @@ body {
 .notes {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px 3px;
+  gap: 2px;
   justify-content: center;
   align-items: center;
   padding: 2px;
-  line-height: 1.15;
+  line-height: 1;
 }
 
 .note {
-  font-size: min(2.6vmin, 15px);
-  font-weight: 700;
-  text-shadow:
-    0 0 2px rgba(0, 0, 0, 0.55),
-    0 1px 1px rgba(0, 0, 0, 0.4);
+  width: min(3.4vmin, 17px);
+  height: min(3.4vmin, 17px);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: min(2.3vmin, 11px);
+  color: rgba(0, 0, 0, 0.75);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
 }
 
 .block-mark {
@@ -225,6 +234,26 @@ body {
   color: #3a2f00;
 }
 
+.cell-holding::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 209, 102, 0.5);
+  border-radius: 4px;
+  transform: scale(0.15);
+  animation: hold-grow 450ms linear forwards;
+  pointer-events: none;
+}
+
+@keyframes hold-grow {
+  from {
+    transform: scale(0.15);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 .token-wrong {
   border-color: #ff3b30;
   box-shadow: 0 0 0 1px #ff3b30;
@@ -250,10 +279,6 @@ body {
 
 .notes-mode .cell {
   cursor: crosshair;
-}
-
-.place-mode .cell {
-  cursor: copy;
 }
 
 .x-mode .cell {
@@ -327,8 +352,13 @@ body {
   box-shadow: 0 0 0 1px #ffd166;
 }
 
+.token-placed {
+  opacity: 0.4;
+  filter: grayscale(0.8);
+}
+
 .token-placed .token-name {
-  opacity: 0.5;
+  text-decoration: line-through;
 }
 
 .token-dot {
@@ -368,6 +398,19 @@ body {
   outline: 1px solid #ffd166;
 }
 
+.clue-placed {
+  opacity: 0.4;
+  filter: grayscale(0.8);
+}
+
+.clue-placed .clue-text {
+  text-decoration: line-through;
+}
+
+.clue-placed .clue-letter {
+  filter: grayscale(1);
+}
+
 .clue-letter {
   width: 26px;
   height: 26px;
@@ -391,6 +434,20 @@ body {
   font-size: 0.9rem;
 }
 
+.sex {
+  margin-left: 4px;
+  font-weight: 600;
+  font-size: 0.85em;
+}
+
+.sex-f {
+  color: #f7a8c4;
+}
+
+.sex-m {
+  color: #8ab8f7;
+}
+
 .clue-text {
   font-size: 0.85rem;
   opacity: 0.85;
@@ -401,6 +458,15 @@ body {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.tool-group {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid #3a3354;
+  border-radius: 10px;
+  background: #1b1630;
 }
 
 .btn {

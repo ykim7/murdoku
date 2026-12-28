@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { busStop } from './data/busStop';
 import type { Grid, Notes } from './engine/board';
 import type { Mode, Puzzle } from './types';
@@ -120,11 +120,14 @@ export default function App() {
   const { grid, notes, manualX } = state.present;
 
   const [selected, setSelected] = useState<number | null>(null);
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useState<Mode>('notes');
   const [activeCell, setActiveCell] = useState<[number, number] | null>(null);
+  const [holding, setHolding] = useState<[number, number] | null>(null);
   const [wrong, setWrong] = useState<boolean[]>(() => Array<boolean>(SIZE).fill(false));
   const [checked, setChecked] = useState(false);
   const [view, setView] = useState<'play' | 'edit'>('play');
+  const holdTimer = useRef<number | null>(null);
+  const holdFired = useRef(false);
 
   const conflicts = useMemo(() => getConflicts(grid), [grid]);
   const solved = useMemo(() => isSolved(grid, puzzle.solution), [grid, puzzle]);
@@ -161,11 +164,15 @@ export default function App() {
     dispatch({ type: 'reset' });
     setSelected(null);
     setActiveCell(null);
-    setMode(null);
+    setMode('notes');
   }, [puzzle]);
 
   const handleCellClick = useCallback(
     (r: number, c: number) => {
+      if (holdFired.current) {
+        holdFired.current = false;
+        return;
+      }
       setActiveCell([r, c]);
 
       if (objectLayout.solid[r][c]) return;
@@ -174,13 +181,6 @@ export default function App() {
         if (selected === null) return;
         if (grid[r][c] >= 0 || blocked[r][c]) return;
         dispatch({ type: 'toggleNote', suspect: selected, r, c });
-        return;
-      }
-
-      if (mode === 'place') {
-        if (selected === null) return;
-        if (grid[r][c] >= 0 || blocked[r][c]) return;
-        dispatch({ type: 'place', suspect: selected, r, c });
         return;
       }
 
@@ -208,11 +208,48 @@ export default function App() {
     });
   }, []);
 
-  const toggleMode = useCallback((m: Mode) => {
-    setMode((cur) => (cur === m ? null : m));
-  }, []);
+  const toggleMode = useCallback((m: Mode) => setMode(m), []);
 
   const undo = useCallback(() => dispatch({ type: 'undo' }), []);
+
+  const placeAt = useCallback(
+    (r: number, c: number) => {
+      if (selected === null) return;
+      if (objectLayout.solid[r][c]) return;
+      if (grid[r][c] >= 0 || blocked[r][c]) return;
+      dispatch({ type: 'place', suspect: selected, r, c });
+    },
+    [selected, objectLayout, grid, blocked],
+  );
+
+  const pressCancel = useCallback(() => {
+    if (holdTimer.current != null) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    setHolding(null);
+  }, []);
+
+  const pressStart = useCallback(
+    (r: number, c: number) => {
+      setActiveCell([r, c]);
+      setHolding([r, c]);
+      holdFired.current = false;
+      holdTimer.current = window.setTimeout(() => {
+        holdTimer.current = null;
+        holdFired.current = true;
+        setHolding(null);
+        placeAt(r, c);
+      }, 450);
+    },
+    [placeAt],
+  );
+
+  useEffect(() => {
+    const up = () => pressCancel();
+    window.addEventListener('pointerup', up);
+    return () => window.removeEventListener('pointerup', up);
+  }, [pressCancel]);
 
   const check = useCallback(() => {
     const next = Array<boolean>(SIZE).fill(false);
@@ -228,7 +265,7 @@ export default function App() {
     dispatch({ type: 'reset' });
     setSelected(null);
     setActiveCell(null);
-    setMode(null);
+    setMode('notes');
   }, []);
 
   useEffect(() => {
@@ -259,10 +296,6 @@ export default function App() {
       }
       if (k.toLowerCase() === 'n') {
         toggleMode('notes');
-        return;
-      }
-      if (k.toLowerCase() === 'p') {
-        toggleMode('place');
         return;
       }
       if (k.toLowerCase() === 'x') {
@@ -323,6 +356,34 @@ export default function App() {
         />
       ) : (
         <>
+          <div className="toolbar">
+            <div className="tool-group">
+              <button className={`btn ${mode === 'notes' ? 'btn-on' : ''}`} onClick={() => toggleMode('notes')}>
+                Notes (N)
+              </button>
+              <button className={`btn ${mode === 'x' ? 'btn-x' : ''}`} onClick={() => toggleMode('x')}>
+                X (X)
+              </button>
+              <button className="btn" onClick={undo} disabled={!canUndo}>
+                Undo (Ctrl+Z)
+              </button>
+            </div>
+            <button className="btn" onClick={check}>
+              Check
+            </button>
+            <button className="btn" onClick={reset}>
+              Reset
+            </button>
+            {checked && (
+              <span className="muted">
+                {wrongCount === 0 ? 'All placed suspects are correct' : `${wrongCount} incorrect`}
+              </span>
+            )}
+            <span className="muted hint">
+              Notes: click to note · hold (long press) to place · X: mark a cell
+            </span>
+          </div>
+
           <div className="layout">
             <div className="board-wrap">
               {solved && (
@@ -344,7 +405,10 @@ export default function App() {
                 instances={objectLayout.instances}
                 wrong={wrong}
                 highlightSet={highlightSet}
+                holding={holding}
                 onCellClick={handleCellClick}
+                onCellPress={pressStart}
+                onCellPressCancel={pressCancel}
                 onCellContextMenu={(r, c) => dispatch({ type: 'erase', r, c })}
               />
             </div>
@@ -353,38 +417,9 @@ export default function App() {
               <ZoneLegend puzzle={puzzle} />
               <h2 className="panel-title">Suspects</h2>
               <SuspectPalette puzzle={puzzle} placed={placed} wrong={wrong} selected={selected} onSelect={handleSelect} />
-              <CluePanel puzzle={puzzle} selected={selected} onSelect={handleSelect} />
+              <CluePanel puzzle={puzzle} selected={selected} placed={placed} onSelect={handleSelect} />
             </aside>
           </div>
-
-          <footer className="toolbar">
-            <button className={`btn ${mode === 'notes' ? 'btn-on' : ''}`} onClick={() => toggleMode('notes')}>
-              Notes (N)
-            </button>
-            <button className={`btn ${mode === 'place' ? 'btn-place' : ''}`} onClick={() => toggleMode('place')}>
-              Place (P)
-            </button>
-            <button className={`btn ${mode === 'x' ? 'btn-x' : ''}`} onClick={() => toggleMode('x')}>
-              X (X)
-            </button>
-            <button className="btn" onClick={check}>
-              Check
-            </button>
-            <button className="btn" onClick={undo} disabled={!canUndo}>
-              Undo (Ctrl+Z)
-            </button>
-            <button className="btn" onClick={reset}>
-              Reset
-            </button>
-            {checked && (
-              <span className="muted">
-                {wrongCount === 0 ? 'All placed suspects are correct' : `${wrongCount} incorrect`}
-              </span>
-            )}
-            <span className="muted hint">
-              Place: select a suspect, then click a cell · X: mark a cell by hand
-            </span>
-          </footer>
         </>
       )}
     </div>

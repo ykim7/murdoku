@@ -15,10 +15,13 @@ interface BoardProps {
   instances: ObjectInstance[];
   wrong: boolean[];
   highlightSet: Set<number> | null;
+  holding: [number, number] | null;
   selected: number | null;
   mode: Mode | null;
   activeCell: [number, number] | null;
   onCellClick: (r: number, c: number) => void;
+  onCellPress: (r: number, c: number) => void;
+  onCellPressCancel: () => void;
   onCellContextMenu: (r: number, c: number) => void;
 }
 
@@ -36,7 +39,10 @@ interface CellProps {
   highlight: boolean;
   selected: boolean;
   active: boolean;
+  holding: boolean;
   onCellClick: (r: number, c: number) => void;
+  onCellPress: (r: number, c: number) => void;
+  onCellPressCancel: () => void;
   onCellContextMenu: (r: number, c: number) => void;
 }
 
@@ -54,7 +60,10 @@ function Cell({
   highlight,
   selected,
   active,
+  holding,
   onCellClick,
+  onCellPress,
+  onCellPressCancel,
   onCellContextMenu,
 }: CellProps) {
   const n = puzzle.size;
@@ -84,7 +93,7 @@ function Cell({
 
   const boxShadow = [ring, ...zoneShadows].filter(Boolean).join(', ');
 
-  const cls = ['cell', blocked && 'cell-blocked', solid && 'cell-solid', wrong && 'cell-wrong', highlight && 'cell-clue']
+  const cls = ['cell', blocked && 'cell-blocked', solid && 'cell-solid', wrong && 'cell-wrong', highlight && 'cell-clue', holding && 'cell-holding']
     .filter(Boolean)
     .join(' ');
 
@@ -97,6 +106,8 @@ function Cell({
       className={cls}
       style={{ background, boxShadow }}
       onClick={() => onCellClick(r, c)}
+      onPointerDown={() => onCellPress(r, c)}
+      onPointerLeave={() => onCellPressCancel()}
       onContextMenu={(e) => {
         e.preventDefault();
         onCellContextMenu(r, c);
@@ -116,11 +127,14 @@ function Cell({
         <span className="block-mark">&times;</span>
       ) : notes.length > 0 ? (
         <span className="notes">
-          {notes.map((id) => (
-            <span key={id} className="note" style={{ color: puzzle.suspects[id].color }}>
-              {letterOf(id)}
-            </span>
-          ))}
+          {notes
+            .slice()
+            .sort((a, b) => a - b)
+            .map((id) => (
+              <span key={id} className="note" style={{ background: puzzle.suspects[id].color }}>
+                {letterOf(id)}
+              </span>
+            ))}
         </span>
       ) : null}
       {isAnchor && label ? <span className="object-label">{label}</span> : null}
@@ -160,10 +174,13 @@ export function Board(props: BoardProps) {
     instances,
     wrong,
     highlightSet,
+    holding,
     selected,
     mode,
     activeCell,
     onCellClick,
+    onCellPress,
+    onCellPressCancel,
     onCellContextMenu,
   } = props;
   const n = puzzle.size;
@@ -188,7 +205,10 @@ export function Board(props: BoardProps) {
               highlight={highlightSet ? highlightSet.has(cover[r][c]) : false}
               selected={selected !== null && grid[r][c] === selected}
               active={activeCell !== null && activeCell[0] === r && activeCell[1] === c}
+              holding={holding !== null && holding[0] === r && holding[1] === c}
               onCellClick={onCellClick}
+              onCellPress={onCellPress}
+              onCellPressCancel={onCellPressCancel}
               onCellContextMenu={onCellContextMenu}
             />
           ))}

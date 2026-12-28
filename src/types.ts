@@ -31,4 +31,4 @@ export interface Puzzle {
   generalClues?: string[];
 }
 
-export type Mode = 'notes' | 'place' | 'x';
+export type Mode = 'notes' | 'x';

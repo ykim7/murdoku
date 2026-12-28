@@ -4,10 +4,11 @@ import { letterOf } from '../engine/board';
 interface CluePanelProps {
   puzzle: Puzzle;
   selected: number | null;
+  placed?: boolean[];
   onSelect?: (id: number) => void;
 }
 
-export function CluePanel({ puzzle, selected, onSelect }: CluePanelProps) {
+export function CluePanel({ puzzle, selected, placed, onSelect }: CluePanelProps) {
   const generals = puzzle.generalClues ?? [];
   return (
     <div className="clue-panel">
@@ -28,14 +29,17 @@ export function CluePanel({ puzzle, selected, onSelect }: CluePanelProps) {
         {puzzle.suspects.map((s) => (
           <li
             key={s.id}
-            className={`clue ${selected === s.id ? 'clue-selected' : ''}`}
+            className={`clue ${selected === s.id ? 'clue-selected' : ''} ${placed && placed[s.id] ? 'clue-placed' : ''}`}
             onClick={() => onSelect?.(s.id)}
           >
             <span className="clue-letter" style={{ background: s.color }}>
               {letterOf(s.id)}
             </span>
             <div className="clue-body">
-              <span className="clue-name">{s.name}</span>
+              <span className="clue-name">
+                {s.name}
+                <span className={`sex ${s.sex === 'F' ? 'sex-f' : 'sex-m'}`}>{s.sex === 'F' ? '♀' : '♂'}</span>
+              </span>
               <span className="clue-text">{s.clue}</span>
             </div>
           </li>

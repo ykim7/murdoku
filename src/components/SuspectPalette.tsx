@@ -26,7 +26,10 @@ export function SuspectPalette({ puzzle, placed, wrong, selected, onSelect }: Su
           >
             {letterOf(s.id)}
           </span>
-          <span className="token-name">{s.name}</span>
+          <span className="token-name">
+            {s.name}
+            <span className={`sex ${s.sex === 'F' ? 'sex-f' : 'sex-m'}`}>{s.sex === 'F' ? '♀' : '♂'}</span>
+          </span>
         </button>
       ))}
     </div>
