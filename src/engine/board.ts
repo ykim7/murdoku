@@ -124,5 +124,12 @@ export function placedSuspects(grid: Grid): number {
 }
 
 export function letterOf(id: number): string {
-  return String.fromCharCode(65 + id);
+  return id === 6 ? 'V' : String.fromCharCode(65 + id);
+}
+
+export function idFromLetter(ch: string): number | null {
+  const c = ch.toUpperCase();
+  if (c === 'V') return 6;
+  if (c >= 'A' && c <= 'F') return c.charCodeAt(0) - 65;
+  return null;
 }

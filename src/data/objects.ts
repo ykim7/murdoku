@@ -17,7 +17,7 @@ const INFO: Record<number, ObjectInfo> = {
   4: { name: 'table', occupiable: false },
   5: { name: 'carpet', occupiable: true },
   6: { name: 'bed', occupiable: true, w: 2 },
-  7: { name: 'bed', occupiable: true, w: 2 },
+  7: { name: 'bed top', occupiable: true, w: 1, h: 2 },
   8: { name: 'void', occupiable: false },
   9: { name: 'crate', occupiable: false },
   10: { name: 'tree', occupiable: false },
@@ -92,6 +92,74 @@ const INFO: Record<number, ObjectInfo> = {
   79: { name: 'lily pad', occupiable: false },
 };
 
+export type ObjectCategory = 'vehicle' | 'furniture' | 'nature' | 'animal' | 'object';
+
+export const CATEGORY_ORDER: ObjectCategory[] = ['vehicle', 'furniture', 'nature', 'animal', 'object'];
+
+export const CATEGORY_LABELS: Record<ObjectCategory, string> = {
+  vehicle: 'Vehicles',
+  furniture: 'Furniture',
+  nature: 'Nature',
+  animal: 'Animals',
+  object: 'Objects',
+};
+
+const CATEGORY_BY_ID: Record<number, ObjectCategory> = {
+  21: 'vehicle',
+  22: 'vehicle',
+  25: 'vehicle',
+  56: 'vehicle',
+  71: 'vehicle',
+  73: 'vehicle',
+  74: 'vehicle',
+  76: 'vehicle',
+  77: 'vehicle',
+  2: 'furniture',
+  3: 'furniture',
+  4: 'furniture',
+  5: 'furniture',
+  6: 'furniture',
+  7: 'furniture',
+  13: 'furniture',
+  19: 'furniture',
+  28: 'furniture',
+  1: 'nature',
+  10: 'nature',
+  11: 'nature',
+  16: 'nature',
+  24: 'nature',
+  34: 'nature',
+  37: 'nature',
+  41: 'nature',
+  44: 'nature',
+  51: 'nature',
+  63: 'nature',
+  66: 'nature',
+  69: 'nature',
+  70: 'nature',
+  72: 'nature',
+  79: 'nature',
+  15: 'animal',
+  17: 'animal',
+  26: 'animal',
+  35: 'animal',
+  40: 'animal',
+  47: 'animal',
+  48: 'animal',
+  50: 'animal',
+  52: 'animal',
+  53: 'animal',
+  54: 'animal',
+  55: 'animal',
+  59: 'animal',
+  62: 'animal',
+  64: 'animal',
+};
+
+export function objectCategory(id: number): ObjectCategory {
+  return CATEGORY_BY_ID[id] ?? 'object';
+}
+
 export function isObjectOccupiable(id: number): boolean {
   if (id === 0) return true; // empty floor
   return INFO[id]?.occupiable ?? false;
@@ -111,6 +179,27 @@ export function objectSpan(id: number): { w: number; h: number } {
   const info = INFO[id];
   return { w: info?.w ?? 1, h: info?.h ?? 1 };
 }
+
+export interface ObjectEntry {
+  id: number;
+  name: string;
+  occupiable: boolean;
+  w: number;
+  h: number;
+  category: ObjectCategory;
+}
+
+export const OBJECT_LIST: ObjectEntry[] = Object.entries(INFO)
+  .map(([id, info]) => ({
+    id: Number(id),
+    name: info.name,
+    occupiable: info.occupiable,
+    w: info.w ?? 1,
+    h: info.h ?? 1,
+    category: objectCategory(Number(id)),
+  }))
+  .filter((o) => o.name)
+  .sort((a, b) => a.id - b.id);
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

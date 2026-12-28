@@ -27,6 +27,8 @@ export interface Puzzle {
   /** solution[row][col] -> suspect id, or -1 for empty */
   solution: number[][];
   murdererId: number;
+  /** General (non-suspect) hints, e.g. "only 1 person on a carpet". */
+  generalClues?: string[];
 }
 
 export type Mode = 'notes' | 'place' | 'x';

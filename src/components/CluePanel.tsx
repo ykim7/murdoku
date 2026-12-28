@@ -8,8 +8,21 @@ interface CluePanelProps {
 }
 
 export function CluePanel({ puzzle, selected, onSelect }: CluePanelProps) {
+  const generals = puzzle.generalClues ?? [];
   return (
     <div className="clue-panel">
+      {generals.length > 0 && (
+        <>
+          <h2 className="panel-title">General hints</h2>
+          <ul className="clue-list general-list">
+            {generals.map((g, i) => (
+              <li key={i} className="clue general-clue">
+                <span className="clue-text">{g}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <h2 className="panel-title">Clues</h2>
       <ul className="clue-list">
         {puzzle.suspects.map((s) => (

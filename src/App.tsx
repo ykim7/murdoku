@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { busStop } from './data/busStop';
 import type { Grid, Notes } from './engine/board';
-import type { Mode } from './types';
+import type { Mode, Puzzle } from './types';
 import {
   clearCellNotes,
   clearNotesBlocked,
@@ -11,6 +11,7 @@ import {
   eraseCell,
   findSuspectOf,
   getConflicts,
+  idFromLetter,
   isSolved,
   placeSuspect,
   placedSuspects,
@@ -20,11 +21,12 @@ import {
 import { Board } from './components/Board';
 import { SuspectPalette } from './components/SuspectPalette';
 import { CluePanel, ZoneLegend } from './components/CluePanel';
+import { Editor } from './components/Editor';
 import { computeObjectLayout } from './engine/layout';
 import { objectIdsMentioned } from './data/objects';
+import { loadSavedPuzzles, persistSavedPuzzles } from './data/store';
 
-const PUZZLE = busStop;
-const SIZE = PUZZLE.size;
+const SIZE = 7;
 
 function createBool(): boolean[][] {
   return Array.from({ length: SIZE }, () => Array<boolean>(SIZE).fill(false));
@@ -108,6 +110,8 @@ function reducer(state: HistoryState, action: Action): HistoryState {
 }
 
 export default function App() {
+  const [puzzle, setPuzzle] = useState<Puzzle>(busStop);
+  const [savedPuzzles, setSavedPuzzles] = useState<Puzzle[]>(() => loadSavedPuzzles());
   const [state, dispatch] = useReducer(reducer, undefined, () => ({
     past: [],
     present: createBoardState(),
@@ -120,9 +124,10 @@ export default function App() {
   const [activeCell, setActiveCell] = useState<[number, number] | null>(null);
   const [wrong, setWrong] = useState<boolean[]>(() => Array<boolean>(SIZE).fill(false));
   const [checked, setChecked] = useState(false);
+  const [view, setView] = useState<'play' | 'edit'>('play');
 
   const conflicts = useMemo(() => getConflicts(grid), [grid]);
-  const solved = useMemo(() => isSolved(grid, PUZZLE.solution), [grid]);
+  const solved = useMemo(() => isSolved(grid, puzzle.solution), [grid, puzzle]);
   const placedCount = useMemo(() => placedSuspects(grid), [grid]);
   const placed = useMemo(() => {
     const arr = Array<boolean>(SIZE).fill(false);
@@ -130,20 +135,34 @@ export default function App() {
     return arr;
   }, [grid]);
   const blocked = useMemo(() => computeBlocked(grid, manualX), [grid, manualX]);
-  const objectLayout = useMemo(() => computeObjectLayout(PUZZLE.objectGrid), []);
+  const objectLayout = useMemo(() => computeObjectLayout(puzzle.objectGrid), [puzzle]);
   const clueHighlights = useMemo(
-    () => PUZZLE.suspects.map((s) => new Set(objectIdsMentioned(s.clue))),
-    [],
+    () => puzzle.suspects.map((s) => new Set(objectIdsMentioned(s.clue))),
+    [puzzle],
   );
   const highlightSet = selected !== null ? clueHighlights[selected] : null;
   const canUndo = state.past.length > 0;
   const wrongCount = useMemo(() => wrong.filter(Boolean).length, [wrong]);
+
+  const puzzleOptions = useMemo(() => {
+    const list = [busStop, ...savedPuzzles];
+    if (list.every((p) => p.id !== puzzle.id)) list.push(puzzle);
+    return list;
+  }, [savedPuzzles, puzzle]);
 
   // Clear the check result whenever the board changes.
   useEffect(() => {
     setWrong(Array<boolean>(SIZE).fill(false));
     setChecked(false);
   }, [state.present]);
+
+  // Reset the board whenever the puzzle changes.
+  useEffect(() => {
+    dispatch({ type: 'reset' });
+    setSelected(null);
+    setActiveCell(null);
+    setMode(null);
+  }, [puzzle]);
 
   const handleCellClick = useCallback(
     (r: number, c: number) => {
@@ -180,6 +199,15 @@ export default function App() {
     setSelected((cur) => (cur === id ? null : id));
   }, []);
 
+  const savePuzzle = useCallback((p: Puzzle) => {
+    setSavedPuzzles((prev) => {
+      const idx = prev.findIndex((x) => x.id === p.id);
+      const next = idx >= 0 ? prev.map((x, i) => (i === idx ? p : x)) : [...prev, p];
+      persistSavedPuzzles(next);
+      return next;
+    });
+  }, []);
+
   const toggleMode = useCallback((m: Mode) => {
     setMode((cur) => (cur === m ? null : m));
   }, []);
@@ -190,11 +218,11 @@ export default function App() {
     const next = Array<boolean>(SIZE).fill(false);
     for (let id = 0; id < SIZE; id++) {
       const p = findSuspectOf(grid, id);
-      if (p && PUZZLE.solution[p[0]][p[1]] !== id) next[id] = true;
+      if (p && puzzle.solution[p[0]][p[1]] !== id) next[id] = true;
     }
     setWrong(next);
     setChecked(true);
-  }, [grid]);
+  }, [grid, puzzle]);
 
   const reset = useCallback(() => {
     dispatch({ type: 'reset' });
@@ -216,8 +244,9 @@ export default function App() {
         setSelected(Number(k) - 1);
         return;
       }
-      if (/^[a-gA-G]$/.test(k)) {
-        setSelected(k.toUpperCase().charCodeAt(0) - 65);
+      if (/^[a-fA-FvV]$/.test(k)) {
+        const id = idFromLetter(k);
+        if (id !== null) setSelected(id);
         return;
       }
       if (k === '0') {
@@ -244,82 +273,120 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [activeCell, undo, toggleMode]);
 
-  const murderer = PUZZLE.suspects[PUZZLE.murdererId];
+  const murderer = puzzle.suspects[puzzle.murdererId];
 
   return (
     <div className="app">
       <header className="header">
-        <h1>{PUZZLE.title}</h1>
-        <div className="header-meta">
-          <span>Murdoku · {SIZE}x{SIZE}</span>
+        <h1>Murdoku Clone</h1>
+        <nav className="tabs">
+          <button className={`tab ${view === 'play' ? 'tab-active' : ''}`} onClick={() => setView('play')}>
+            Play
+          </button>
+          <button className={`tab ${view === 'edit' ? 'tab-active' : ''}`} onClick={() => setView('edit')}>
+            Edit
+          </button>
+        </nav>
+      </header>
+
+      {view === 'play' && (
+        <div className="puzzle-meta">
+          <select
+            className="puzzle-select"
+            value={puzzle.id}
+            onChange={(e) => {
+              const next = puzzleOptions.find((p) => p.id === e.target.value);
+              if (next) setPuzzle(next);
+            }}
+          >
+            {puzzleOptions.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+          <span className="muted">Murdoku · {SIZE}x{SIZE}</span>
           <span className="muted">
             {placedCount}/{SIZE} placed
           </span>
         </div>
-      </header>
+      )}
 
-      <div className="layout">
-        <div className="board-wrap">
-          {solved && (
-            <div className="banner">
-              Solved! The murderer is <strong>{murderer.name}</strong>.
+      {view === 'edit' ? (
+        <Editor
+          puzzles={puzzleOptions}
+          onPlay={(p) => {
+            setPuzzle(p);
+            setView('play');
+          }}
+          onSave={savePuzzle}
+        />
+      ) : (
+        <>
+          <div className="layout">
+            <div className="board-wrap">
+              {solved && (
+                <div className="banner">
+                  Solved! The murderer is <strong>{murderer.name}</strong>.
+                </div>
+              )}
+              <Board
+                puzzle={puzzle}
+                grid={grid}
+                notes={notes}
+                blocked={blocked}
+                conflicts={conflicts}
+                selected={selected}
+                mode={mode}
+                activeCell={activeCell}
+                cover={objectLayout.cover}
+                solid={objectLayout.solid}
+                instances={objectLayout.instances}
+                wrong={wrong}
+                highlightSet={highlightSet}
+                onCellClick={handleCellClick}
+                onCellContextMenu={(r, c) => dispatch({ type: 'erase', r, c })}
+              />
             </div>
-          )}
-          <Board
-            puzzle={PUZZLE}
-            grid={grid}
-            notes={notes}
-            blocked={blocked}
-            conflicts={conflicts}
-            selected={selected}
-            mode={mode}
-            activeCell={activeCell}
-            cover={objectLayout.cover}
-            solid={objectLayout.solid}
-            instances={objectLayout.instances}
-            wrong={wrong}
-            highlightSet={highlightSet}
-            onCellClick={handleCellClick}
-            onCellContextMenu={(r, c) => dispatch({ type: 'erase', r, c })}
-          />
-        </div>
 
-        <aside className="side">
-          <ZoneLegend puzzle={PUZZLE} />
-          <h2 className="panel-title">Suspects</h2>
-          <SuspectPalette puzzle={PUZZLE} placed={placed} wrong={wrong} selected={selected} onSelect={handleSelect} />
-          <CluePanel puzzle={PUZZLE} selected={selected} onSelect={handleSelect} />
-        </aside>
-      </div>
+            <aside className="side">
+              <ZoneLegend puzzle={puzzle} />
+              <h2 className="panel-title">Suspects</h2>
+              <SuspectPalette puzzle={puzzle} placed={placed} wrong={wrong} selected={selected} onSelect={handleSelect} />
+              <CluePanel puzzle={puzzle} selected={selected} onSelect={handleSelect} />
+            </aside>
+          </div>
 
-      <footer className="toolbar">
-        <button className={`btn ${mode === 'notes' ? 'btn-on' : ''}`} onClick={() => toggleMode('notes')}>
-          Notes (N)
-        </button>
-        <button className={`btn ${mode === 'place' ? 'btn-place' : ''}`} onClick={() => toggleMode('place')}>
-          Place (P)
-        </button>
-        <button className={`btn ${mode === 'x' ? 'btn-x' : ''}`} onClick={() => toggleMode('x')}>
-          X (X)
-        </button>
-        <button className="btn" onClick={check}>
-          Check
-        </button>
-        <button className="btn" onClick={undo} disabled={!canUndo}>
-          Undo (Ctrl+Z)
-        </button>
-        <button className="btn" onClick={reset}>
-          Reset
-        </button>
-        {checked && (
-          <span className="muted">
-            {wrongCount === 0 ? 'All placed suspects are correct' : `${wrongCount} incorrect`}
-          </span>
-        )}
-        <span className="muted hint">
-          Place: select a suspect, then click a cell · X: mark a cell by hand
-        </span>
-      </footer>
+          <footer className="toolbar">
+            <button className={`btn ${mode === 'notes' ? 'btn-on' : ''}`} onClick={() => toggleMode('notes')}>
+              Notes (N)
+            </button>
+            <button className={`btn ${mode === 'place' ? 'btn-place' : ''}`} onClick={() => toggleMode('place')}>
+              Place (P)
+            </button>
+            <button className={`btn ${mode === 'x' ? 'btn-x' : ''}`} onClick={() => toggleMode('x')}>
+              X (X)
+            </button>
+            <button className="btn" onClick={check}>
+              Check
+            </button>
+            <button className="btn" onClick={undo} disabled={!canUndo}>
+              Undo (Ctrl+Z)
+            </button>
+            <button className="btn" onClick={reset}>
+              Reset
+            </button>
+            {checked && (
+              <span className="muted">
+                {wrongCount === 0 ? 'All placed suspects are correct' : `${wrongCount} incorrect`}
+              </span>
+            )}
+            <span className="muted hint">
+              Place: select a suspect, then click a cell · X: mark a cell by hand
+            </span>
+          </footer>
+        </>
+      )}
     </div>
   );
 }

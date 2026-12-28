@@ -103,7 +103,13 @@ function Cell({
       }}
     >
       {suspect ? (
-        <span className="suspect" style={{ color: wrong ? '#ff3b30' : suspect.color }}>
+        <span
+          className="suspect-badge"
+          style={{
+            background: wrong ? '#ff3b30' : suspect.color,
+            color: wrong ? '#ffffff' : 'rgba(0, 0, 0, 0.7)',
+          }}
+        >
           {letterOf(suspect.id)}
         </span>
       ) : solid ? null : blocked ? (
