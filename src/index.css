@@ -210,6 +210,23 @@ body {
   z-index: 2;
 }
 
+.board-zone-label {
+  position: absolute;
+  z-index: 3;
+  padding: 2px 4px;
+  border: 1px solid #000;
+  border-radius: 4px;
+  background: #fff;
+  color: #000;
+  font-size: clamp(8px, 1.4vmin, 12px);
+  font-weight: 700;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .cell-blocked {
   filter: brightness(0.72) saturate(0.8);
 }
@@ -884,6 +901,10 @@ body {
   background: #1b1630;
   color: #e8e6f0;
   font-size: 0.82rem;
+}
+
+.general-list + .panel-title {
+  margin-top: 20px;
 }
 
 .general-clue {

@@ -87,11 +87,9 @@ function initFromPuzzle(p?: Puzzle) {
 
 export function Editor({
   onPlay,
-  onSave,
   puzzles,
 }: {
   onPlay: (puzzle: Puzzle) => void;
-  onSave: (puzzle: Puzzle) => void;
   puzzles: Puzzle[];
 }) {
   const init = initFromPuzzle();
@@ -272,6 +270,22 @@ export function Editor({
 
   const removeGeneralClue = (i: number) => {
     setGeneralClues((g) => g.filter((_, idx) => idx !== i));
+  };
+
+  const downloadPuzzle = () => {
+    const p = buildPuzzle({ title, rooms, zoneGrid, objectGrid, suspects, solution, murdererId, generalClues });
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'puzzle';
+    const blob = new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setSavedMsg(true);
+    setTimeout(() => setSavedMsg(false), 1500);
   };
 
   return (
@@ -508,15 +522,11 @@ export function Editor({
             </button>
             <button
               className="btn btn-export"
-              onClick={() => {
-                onSave(buildPuzzle({ title, rooms, zoneGrid, objectGrid, suspects, solution, murdererId, generalClues }));
-                setSavedMsg(true);
-                setTimeout(() => setSavedMsg(false), 1500);
-              }}
+              onClick={downloadPuzzle}
             >
-              Save puzzle
+              Save (.json)
             </button>
-            {savedMsg && <span className="muted">Saved to list</span>}
+            {savedMsg && <span className="muted">Downloaded</span>}
           </div>
         </aside>
       </div>

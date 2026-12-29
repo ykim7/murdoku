@@ -19,12 +19,11 @@ import {
   toggleCandidate,
 } from './engine/board';
 import { Board } from './components/Board';
-import { SuspectPalette } from './components/SuspectPalette';
 import { CluePanel, ZoneLegend } from './components/CluePanel';
 import { Editor } from './components/Editor';
 import { computeObjectLayout } from './engine/layout';
 import { objectIdsMentioned } from './data/objects';
-import { loadSavedPuzzles, persistSavedPuzzles } from './data/store';
+import { builtInPuzzles } from './data/puzzles';
 
 const SIZE = 7;
 
@@ -111,7 +110,6 @@ function reducer(state: HistoryState, action: Action): HistoryState {
 
 export default function App() {
   const [puzzle, setPuzzle] = useState<Puzzle>(busStop);
-  const [savedPuzzles, setSavedPuzzles] = useState<Puzzle[]>(() => loadSavedPuzzles());
   const [state, dispatch] = useReducer(reducer, undefined, () => ({
     past: [],
     present: createBoardState(),
@@ -148,10 +146,10 @@ export default function App() {
   const wrongCount = useMemo(() => wrong.filter(Boolean).length, [wrong]);
 
   const puzzleOptions = useMemo(() => {
-    const list = [busStop, ...savedPuzzles];
+    const list = [...builtInPuzzles];
     if (list.every((p) => p.id !== puzzle.id)) list.push(puzzle);
     return list;
-  }, [savedPuzzles, puzzle]);
+  }, [puzzle]);
 
   // Clear the check result whenever the board changes.
   useEffect(() => {
@@ -197,15 +195,6 @@ export default function App() {
 
   const handleSelect = useCallback((id: number) => {
     setSelected((cur) => (cur === id ? null : id));
-  }, []);
-
-  const savePuzzle = useCallback((p: Puzzle) => {
-    setSavedPuzzles((prev) => {
-      const idx = prev.findIndex((x) => x.id === p.id);
-      const next = idx >= 0 ? prev.map((x, i) => (i === idx ? p : x)) : [...prev, p];
-      persistSavedPuzzles(next);
-      return next;
-    });
   }, []);
 
   const toggleMode = useCallback((m: Mode) => setMode(m), []);
@@ -352,7 +341,6 @@ export default function App() {
             setPuzzle(p);
             setView('play');
           }}
-          onSave={savePuzzle}
         />
       ) : (
         <>
@@ -415,8 +403,6 @@ export default function App() {
 
             <aside className="side">
               <ZoneLegend puzzle={puzzle} />
-              <h2 className="panel-title">Suspects</h2>
-              <SuspectPalette puzzle={puzzle} placed={placed} wrong={wrong} selected={selected} onSelect={handleSelect} />
               <CluePanel puzzle={puzzle} selected={selected} placed={placed} onSelect={handleSelect} />
             </aside>
           </div>

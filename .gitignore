@@ -2,3 +2,5 @@ node_modules
 dist
 .DS_Store
 *.local
+# user puzzle data (downloaded JSON) - keep only the built-in Bus Stop tracked
+src/data/puzzles/*.json

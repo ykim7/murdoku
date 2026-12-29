@@ -219,6 +219,27 @@ export function Board(props: BoardProps) {
         .map((inst) => (
           <ObjectOverlay key={`${inst.id}-${inst.r0}-${inst.c0}`} instance={inst} size={n} />
         ))}
+      {puzzle.zones.map(({ id, name }) => {
+        const row = puzzle.zoneGrid.findIndex((cells) => cells.includes(id));
+        if (row === -1 || !name.trim()) return null;
+
+        const col = puzzle.zoneGrid[row].indexOf(id);
+        const span = puzzle.zoneGrid[row][col + 1] === id ? 2 : 1;
+
+        return (
+          <span
+            key={id}
+            className="board-zone-label"
+            style={{
+              top: `calc(${(row / n) * 100}% + 7px)`,
+              left: `calc(${(col / n) * 100}% + 7px)`,
+              maxWidth: `calc(${(span / n) * 100}% - 14px)`,
+            }}
+          >
+            {name}
+          </span>
+        );
+      })}
     </div>
   );
 }
