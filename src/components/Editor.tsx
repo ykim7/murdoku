@@ -87,9 +87,11 @@ function initFromPuzzle(p?: Puzzle) {
 
 export function Editor({
   onPlay,
+  onSave,
   puzzles,
 }: {
   onPlay: (puzzle: Puzzle) => void;
+  onSave: (puzzle: Puzzle) => Promise<void>;
   puzzles: Puzzle[];
 }) {
   const init = initFromPuzzle();
@@ -111,6 +113,7 @@ export function Editor({
   const [objectCat, setObjectCat] = useState<ObjectCategory>('vehicle');
 
   const [savedMsg, setSavedMsg] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const paintingRef = useRef(false);
 
   useEffect(() => {
@@ -272,20 +275,16 @@ export function Editor({
     setGeneralClues((g) => g.filter((_, idx) => idx !== i));
   };
 
-  const downloadPuzzle = () => {
+  const saveToServer = async () => {
     const p = buildPuzzle({ title, rooms, zoneGrid, objectGrid, suspects, solution, murdererId, generalClues });
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'puzzle';
-    const blob = new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${slug}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    setSavedMsg(true);
-    setTimeout(() => setSavedMsg(false), 1500);
+    setSaveError(false);
+    try {
+      await onSave(p);
+      setSavedMsg(true);
+      setTimeout(() => setSavedMsg(false), 1500);
+    } catch {
+      setSaveError(true);
+    }
   };
 
   return (
@@ -447,7 +446,7 @@ export function Editor({
               <div className="suspect-list">
                 {suspects.map((s, i) => (
                   <div key={i} className={`suspect-card ${activeSuspect === i ? 'suspect-active' : ''}`}>
-                    <button className="pick-btn" style={{ color: s.color }} onClick={() => setActiveSuspect(i)}>
+                    <button className="pick-btn" style={{ background: s.color }} onClick={() => setActiveSuspect(i)}>
                       {letterOf(i)}
                     </button>
                     <input className="s-name" value={s.name} onChange={(e) => updateSuspect(i, { name: e.target.value })} />
@@ -513,20 +512,20 @@ export function Editor({
             </div>
           )}
 
-          <div className="panel editor-actions">
-            <button
-              className="btn btn-export"
-              onClick={() => onPlay(buildPuzzle({ title, rooms, zoneGrid, objectGrid, suspects, solution, murdererId, generalClues }))}
-            >
-              Play this puzzle
-            </button>
-            <button
-              className="btn btn-export"
-              onClick={downloadPuzzle}
-            >
-              Save (.json)
-            </button>
-            {savedMsg && <span className="muted">Downloaded</span>}
+          <div className="editor-actions">
+            <div className="editor-action-buttons">
+              <button
+                className="btn btn-export"
+                onClick={() => onPlay(buildPuzzle({ title, rooms, zoneGrid, objectGrid, suspects, solution, murdererId, generalClues }))}
+              >
+                Play this puzzle
+              </button>
+              <button className="btn btn-export" onClick={saveToServer}>
+                Save
+              </button>
+            </div>
+            {savedMsg && <span className="muted">Saved</span>}
+            {saveError && <span className="check-result">Save failed</span>}
           </div>
         </aside>
       </div>

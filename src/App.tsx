@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { busStop } from './data/busStop';
+import demoPuzzle from './data/puzzles/puzzle-demo.json';
 import type { Grid, Notes } from './engine/board';
 import type { Mode, Puzzle } from './types';
 import {
@@ -23,7 +24,7 @@ import { CluePanel, ZoneLegend } from './components/CluePanel';
 import { Editor } from './components/Editor';
 import { computeObjectLayout } from './engine/layout';
 import { objectIdsMentioned } from './data/objects';
-import { builtInPuzzles } from './data/puzzles';
+import { listPuzzles, savePuzzle as savePuzzleApi } from './api/puzzles';
 
 const SIZE = 7;
 
@@ -124,6 +125,7 @@ export default function App() {
   const [wrong, setWrong] = useState<boolean[]>(() => Array<boolean>(SIZE).fill(false));
   const [checked, setChecked] = useState(false);
   const [view, setView] = useState<'play' | 'edit'>('play');
+  const [serverPuzzles, setServerPuzzles] = useState<Puzzle[]>([]);
   const holdTimer = useRef<number | null>(null);
   const holdFired = useRef(false);
 
@@ -146,10 +148,24 @@ export default function App() {
   const wrongCount = useMemo(() => wrong.filter(Boolean).length, [wrong]);
 
   const puzzleOptions = useMemo(() => {
-    const list = [...builtInPuzzles];
+    const list = [busStop, ...serverPuzzles];
+    if (!list.some((p) => p.id === demoPuzzle.id)) list.splice(1, 0, demoPuzzle as Puzzle);
     if (list.every((p) => p.id !== puzzle.id)) list.push(puzzle);
     return list;
-  }, [puzzle]);
+  }, [serverPuzzles, puzzle]);
+
+  // Load saved puzzles from the local server once on mount.
+  useEffect(() => {
+    let active = true;
+    listPuzzles()
+      .then((list) => {
+        if (active) setServerPuzzles(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Clear the check result whenever the board changes.
   useEffect(() => {
@@ -195,6 +211,12 @@ export default function App() {
 
   const handleSelect = useCallback((id: number) => {
     setSelected((cur) => (cur === id ? null : id));
+  }, []);
+
+  const savePuzzle = useCallback(async (p: Puzzle) => {
+    await savePuzzleApi(p);
+    const list = await listPuzzles();
+    setServerPuzzles(list);
   }, []);
 
   const toggleMode = useCallback((m: Mode) => setMode(m), []);
@@ -300,12 +322,22 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>Murdoku Clone</h1>
-        <nav className="tabs">
-          <button className={`tab ${view === 'play' ? 'tab-active' : ''}`} onClick={() => setView('play')}>
+        <div className="brand">
+          <svg className="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke="currentColor" strokeWidth="1.25" />
+            <circle cx="12" cy="12" r="1.55" fill="currentColor" />
+          </svg>
+          <div>
+            <span className="brand-caption">Deduction puzzles</span>
+            <h1>Murdoku Maker</h1>
+          </div>
+        </div>
+        <nav className="tabs" aria-label="Game views">
+          <button className={`tab ${view === 'play' ? 'tab-active' : ''}`} aria-pressed={view === 'play'} onClick={() => setView('play')}>
             Play
           </button>
-          <button className={`tab ${view === 'edit' ? 'tab-active' : ''}`} onClick={() => setView('edit')}>
+          <button className={`tab ${view === 'edit' ? 'tab-active' : ''}`} aria-pressed={view === 'edit'} onClick={() => setView('edit')}>
             Edit
           </button>
         </nav>
@@ -313,24 +345,74 @@ export default function App() {
 
       {view === 'play' && (
         <div className="puzzle-meta">
-          <select
-            className="puzzle-select"
-            value={puzzle.id}
-            onChange={(e) => {
-              const next = puzzleOptions.find((p) => p.id === e.target.value);
-              if (next) setPuzzle(next);
-            }}
-          >
-            {puzzleOptions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
-              </option>
-            ))}
-          </select>
-          <span className="muted">Murdoku · {SIZE}x{SIZE}</span>
-          <span className="muted">
-            {placedCount}/{SIZE} placed
-          </span>
+          <label className="case-field">
+            <span className="panel-title">Case file</span>
+            <select
+              className="puzzle-select"
+              value={puzzle.id}
+              onChange={(e) => {
+                const next = puzzleOptions.find((p) => p.id === e.target.value);
+                if (next) setPuzzle(next);
+              }}
+            >
+              {puzzleOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="case-status">
+            <span className="board-size">{SIZE} × {SIZE}</span>
+            <div className="case-progress">
+              <span><strong>{placedCount}/{SIZE}</strong> placed</span>
+              <progress value={placedCount} max={SIZE} aria-label="Suspects placed" />
+            </div>
+            <div className="case-actions">
+              <button className="btn btn-check" onClick={check}>
+                Check
+              </button>
+              <button className="btn" onClick={reset}>
+                Reset
+              </button>
+            </div>
+          </div>
+          <div className="case-tools">
+            {checked && (
+              <span className="check-result" role="status">
+                {wrongCount === 0 ? 'All placed suspects are correct' : `${wrongCount} incorrect`}
+              </span>
+            )}
+            <div className="toolbar" role="group" aria-label="Puzzle tools">
+              <button
+                className={`btn ${mode === 'notes' ? 'btn-on' : ''}`}
+                aria-pressed={mode === 'notes'}
+                aria-keyshortcuts="N"
+                title="Notes (N)"
+                onClick={() => toggleMode('notes')}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m14 6 4 4M4 20l4-.8L20 7l-4-4L4.8 15z" />
+                </svg>
+                Notes
+              </button>
+              <button
+                className={`btn ${mode === 'x' ? 'btn-x' : ''}`}
+                aria-pressed={mode === 'x'}
+                aria-keyshortcuts="X"
+                title="Mark X (X)"
+                onClick={() => toggleMode('x')}
+              >
+                X
+              </button>
+              <button className="btn" title="Undo (Ctrl/⌘+Z)" onClick={undo} disabled={!canUndo}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 5 5" />
+                </svg>
+                Undo
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -341,37 +423,10 @@ export default function App() {
             setPuzzle(p);
             setView('play');
           }}
+          onSave={savePuzzle}
         />
       ) : (
         <>
-          <div className="toolbar">
-            <div className="tool-group">
-              <button className={`btn ${mode === 'notes' ? 'btn-on' : ''}`} onClick={() => toggleMode('notes')}>
-                Notes (N)
-              </button>
-              <button className={`btn ${mode === 'x' ? 'btn-x' : ''}`} onClick={() => toggleMode('x')}>
-                X (X)
-              </button>
-              <button className="btn" onClick={undo} disabled={!canUndo}>
-                Undo (Ctrl+Z)
-              </button>
-            </div>
-            <button className="btn" onClick={check}>
-              Check
-            </button>
-            <button className="btn" onClick={reset}>
-              Reset
-            </button>
-            {checked && (
-              <span className="muted">
-                {wrongCount === 0 ? 'All placed suspects are correct' : `${wrongCount} incorrect`}
-              </span>
-            )}
-            <span className="muted hint">
-              Notes: click to note · hold (long press) to place · X: mark a cell
-            </span>
-          </div>
-
           <div className="layout">
             <div className="board-wrap">
               {solved && (

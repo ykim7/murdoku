@@ -27,21 +27,24 @@ export function CluePanel({ puzzle, selected, placed, onSelect }: CluePanelProps
       <h2 className="panel-title">Clues</h2>
       <ul className="clue-list">
         {puzzle.suspects.map((s) => (
-          <li
-            key={s.id}
-            className={`clue ${selected === s.id ? 'clue-selected' : ''} ${placed && placed[s.id] ? 'clue-placed' : ''}`}
-            onClick={() => onSelect?.(s.id)}
-          >
-            <span className="clue-letter" style={{ background: s.color }}>
-              {letterOf(s.id)}
-            </span>
-            <div className="clue-body">
-              <span className="clue-name">
-                {s.name}
-                <span className={`sex ${s.sex === 'F' ? 'sex-f' : 'sex-m'}`}>{s.sex === 'F' ? '♀' : '♂'}</span>
+          <li key={s.id}>
+            <button
+              type="button"
+              className={`clue ${selected === s.id ? 'clue-selected' : ''} ${placed?.[s.id] ? 'clue-placed' : ''}`}
+              aria-pressed={selected === s.id}
+              onClick={() => onSelect?.(s.id)}
+            >
+              <span className="clue-letter" style={{ background: s.color }}>
+                {letterOf(s.id)}
               </span>
-              <span className="clue-text">{s.clue}</span>
-            </div>
+              <span className="clue-body">
+                <span className="clue-name">
+                  {s.name}
+                  <span className={`sex ${s.sex === 'F' ? 'sex-f' : 'sex-m'}`}>{s.sex === 'F' ? '♀' : '♂'}</span>
+                </span>
+                <span className="clue-text">{s.clue}</span>
+              </span>
+            </button>
           </li>
         ))}
       </ul>
