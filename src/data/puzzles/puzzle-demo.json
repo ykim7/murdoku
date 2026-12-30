@@ -1,0 +1,297 @@
+{
+  "id": "custom-puzzle-demo",
+  "title": "Puzzle_demo",
+  "size": 7,
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Adam",
+      "sex": "M",
+      "color": "#81df94",
+      "clue": "He is on a carpet and beside a plant.",
+      "isVictim": false,
+      "isMurderer": false
+    },
+    {
+      "id": 1,
+      "name": "Bella",
+      "sex": "F",
+      "color": "#c4a38d",
+      "clue": "She is beside a TV and south of the woman sitting in a chair.",
+      "isVictim": false,
+      "isMurderer": false
+    },
+    {
+      "id": 2,
+      "name": "Cole",
+      "sex": "M",
+      "color": "#aff8e9",
+      "clue": "He is sitting in a chair.",
+      "isVictim": false,
+      "isMurderer": false
+    },
+    {
+      "id": 3,
+      "name": "Diana",
+      "sex": "F",
+      "color": "#5b9e9f",
+      "clue": "She is north of Elliot in the same room.",
+      "isVictim": false,
+      "isMurderer": false
+    },
+    {
+      "id": 4,
+      "name": "Elliot",
+      "sex": "M",
+      "color": "#b08fbc",
+      "clue": "He is beside a table.",
+      "isVictim": false,
+      "isMurderer": false
+    },
+    {
+      "id": 5,
+      "name": "Fiona",
+      "sex": "F",
+      "color": "#9491ac",
+      "clue": "She is two columns east of the man in the bed.",
+      "isVictim": false,
+      "isMurderer": true
+    },
+    {
+      "id": 6,
+      "name": "Victor",
+      "sex": "M",
+      "color": "#699abf",
+      "clue": "The Victim was alone in the room with the murderer.",
+      "isVictim": true,
+      "isMurderer": false
+    }
+  ],
+  "zones": [
+    {
+      "id": 1,
+      "name": "Kitchen",
+      "color": "#a3d7ce"
+    },
+    {
+      "id": 2,
+      "name": "Bedroom",
+      "color": "#b08fbc"
+    },
+    {
+      "id": 3,
+      "name": "Bathroom",
+      "color": "#bebeda"
+    },
+    {
+      "id": 4,
+      "name": "Living Room",
+      "color": "#e8b4b8"
+    },
+    {
+      "id": 5,
+      "name": "Lobby",
+      "color": "#f4d03f"
+    }
+  ],
+  "zoneGrid": [
+    [
+      4,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    [
+      4,
+      4,
+      4,
+      4,
+      2,
+      2,
+      2
+    ],
+    [
+      4,
+      4,
+      4,
+      4,
+      2,
+      2,
+      1
+    ],
+    [
+      4,
+      4,
+      4,
+      4,
+      5,
+      1,
+      1
+    ],
+    [
+      3,
+      4,
+      4,
+      5,
+      5,
+      1,
+      1
+    ],
+    [
+      3,
+      3,
+      3,
+      5,
+      5,
+      1,
+      1
+    ],
+    [
+      3,
+      3,
+      5,
+      5,
+      5,
+      1,
+      1
+    ]
+  ],
+  "objectGrid": [
+    [
+      4,
+      2,
+      4,
+      6,
+      0,
+      0,
+      3
+    ],
+    [
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      2
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      4,
+      1
+    ],
+    [
+      1,
+      0,
+      0,
+      4,
+      0,
+      2,
+      0
+    ],
+    [
+      1,
+      0,
+      3,
+      0,
+      5,
+      0,
+      0
+    ],
+    [
+      5,
+      5,
+      5,
+      0,
+      5,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      5,
+      4,
+      0
+    ]
+  ],
+  "solution": [
+    [
+      -1,
+      -1,
+      -1,
+      3,
+      -1,
+      -1,
+      -1
+    ],
+    [
+      -1,
+      -1,
+      2,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    [
+      -1,
+      -1,
+      -1,
+      -1,
+      4,
+      -1,
+      -1
+    ],
+    [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      5,
+      -1
+    ],
+    [
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    [
+      0,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      6
+    ]
+  ],
+  "murdererId": 5,
+  "generalClues": [
+    "There is only one empty room.",
+    "Only one person is beside a plant."
+  ]
+}
